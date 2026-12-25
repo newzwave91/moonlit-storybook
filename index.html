@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="theme-color" content="#0F141F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="달빛동화" />
+  <title>달빛동화 · 나만의 오디오 동화책</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 개인 비밀번호 잠금 화면 -->
+  <div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockHeading">
+    <div class="lock-box">
+      <div class="lock-mark" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+          <path d="M16.8 14.9A6.8 6.8 0 0 1 9.1 7.2a6.8 6.8 0 1 0 7.7 7.7Z" fill="currentColor"/>
+          <circle cx="17.5" cy="6.2" r="1.2" fill="currentColor" opacity="0.85"/>
+        </svg>
+      </div>
+      <h1 id="lockHeading" class="lock-title">달빛동화</h1>
+      <p class="lock-desc">나만의 개인 서재입니다. 비밀번호를 입력해 열어 주세요.</p>
+      <form id="lockForm" class="lock-form" novalidate>
+        <input
+          type="password"
+          id="lockInput"
+          class="text-input lock-input"
+          inputmode="numeric"
+          autocomplete="current-password"
+          placeholder="비밀번호 입력"
+          required
+        />
+        <p class="lock-error" id="lockError" hidden>비밀번호가 맞지 않습니다.</p>
+        <button type="submit" class="primary-btn">서재 열기</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell" hidden>
+    <header class="top-header">
+      <div class="header-inner">
+        <a href="#create" class="brand" id="brandLink" aria-label="달빛동화 홈">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M16.8 14.9A6.8 6.8 0 0 1 9.1 7.2a6.8 6.8 0 1 0 7.7 7.7Z" fill="currentColor"/>
+            <circle cx="17.5" cy="6.2" r="1.15" fill="currentColor" opacity="0.8"/>
+          </svg>
+          <span class="brand-name">달빛동화</span>
+        </a>
+        <nav class="desktop-nav" aria-label="주요 메뉴">
+          <button type="button" class="nav-link is-active" data-tab="create">만들기</button>
+          <button type="button" class="nav-link" data-tab="library">내 서재</button>
+          <button type="button" class="nav-link" data-tab="settings">설정</button>
+        </nav>
+        <button type="button" class="status-link" id="headerKeyStatus" data-tab="settings">일레븐랩스 연결</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- 1. 동화 만들기 화면 -->
+      <section class="tab-panel is-active" id="panel-create" aria-labelledby="createHeading">
+        <div class="section-intro">
+          <h1 id="createHeading" class="page-title">오늘 밤 들려줄 동화</h1>
+          <p class="page-subtitle">원고는 구독 중인 AI에서 추가 비용 없이 만들고, 목소리만 일레븐랩스로 녹음합니다.</p>
+        </div>
+
+        <div class="story-form">
+          <!-- 1단계: 구독 AI 프롬프트 복사 -->
+          <div class="step-block">
+            <h2 class="section-heading">1. 구독 AI용 동화 프롬프트 만들기</h2>
+
+            <div class="field-group">
+              <div class="field-header">
+                <label for="topicInput" class="field-label">동화 주제</label>
+                <button type="button" class="text-action" id="btnRandomTopic">주제 하나 추천받기</button>
+              </div>
+              <textarea
+                id="topicInput"
+                class="textarea-input"
+                rows="3"
+                placeholder="예: 잠들지 못하는 아기 구름이 밤하늘 별빛 기차를 타고 포근한 꿈을 찾아가는 이야기"
+              ></textarea>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label" id="audienceLabel">대상과 분위기</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="audienceLabel" id="audienceControl">
+                <button type="button" class="seg-option is-active" role="radio" aria-checked="true" data-value="kids">아이 잠자리 동화</button>
+                <button type="button" class="seg-option" role="radio" aria-checked="false" data-value="adult">어른 힐링·수면 동화</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label" id="durationLabel">읽어 주는 길이</span>
+              <div class="segmented segmented-3" role="radiogroup" aria-labelledby="durationLabel" id="durationControl">
+                <button type="button" class="seg-option" role="radio" aria-checked="false" data-value="5">5분 · 8쪽</button>
+                <button type="button" class="seg-option is-active" role="radio" aria-checked="true" data-value="7">7분 · 10쪽</button>
+                <button type="button" class="seg-option" role="radio" aria-checked="false" data-value="10">10분 · 12쪽</button>
+              </div>
+            </div>
+
+            <details class="more-options">
+              <summary class="more-summary">세부 설정 (주인공 이름, 추가 요청, 목소리)</summary>
+              <div class="more-body">
+                <div class="field-group">
+                  <label for="heroNameInput" class="field-label">주인공 이름 (선택)</label>
+                  <input type="text" id="heroNameInput" class="text-input" placeholder="비워 두면 주제에 맞게 지어 줍니다" />
+                </div>
+
+                <div class="field-group">
+                  <label for="extraNoteInput" class="field-label">추가 요청 (선택)</label>
+                  <input type="text" id="extraNoteInput" class="text-input" placeholder="예: 마지막에 이름 부르며 잘 자라고 인사해 줘" />
+                </div>
+
+                <div class="field-group">
+                  <label for="quickVoiceSelect" class="field-label">일레븐랩스 목소리</label>
+                  <select id="quickVoiceSelect" class="select-input">
+                    <option value="">설정에서 목소리를 먼저 불러오세요</option>
+                  </select>
+                </div>
+              </div>
+            </details>
+
+            <button type="button" class="quiet-btn full-width copy-prompt-btn" id="btnCopyPrompt">프롬프트 복사하기</button>
+
+            <div class="ai-launch-row" aria-label="구독 AI 바로 열기">
+              <button type="button" class="ai-launch-link" data-ai-url="https://chatgpt.com/">복사 후 ChatGPT 열기</button>
+              <button type="button" class="ai-launch-link" data-ai-url="https://claude.ai/new">복사 후 Claude 열기</button>
+              <button type="button" class="ai-launch-link" data-ai-url="https://gemini.google.com/app">복사 후 Gemini 열기</button>
+            </div>
+          </div>
+
+          <!-- 2단계: 동화 붙여넣기 & 일레븐랩스 녹음 -->
+          <form id="storyForm" class="step-block step-divider" novalidate>
+            <h2 class="section-heading">2. 완성된 동화 붙여넣고 목소리 녹음하기</h2>
+
+            <div class="field-group">
+              <div class="field-header">
+                <label for="storyPasteInput" class="field-label">구독 AI가 써 준 동화 원고</label>
+                <button type="button" class="text-action" id="btnPasteClipboard">클립보드 붙여넣기</button>
+              </div>
+              <textarea
+                id="storyPasteInput"
+                class="textarea-input paste-textarea"
+                rows="6"
+                placeholder="ChatGPT, Claude, Gemini가 만들어 준 동화 전체를 그대로 붙여넣으세요. 일반 동화 글도 자동으로 8~12쪽으로 나뉘어 녹음됩니다."
+                required
+              ></textarea>
+              <p class="field-help paste-summary" id="pastePreviewInfo">동화를 붙여넣으면 페이지 수와 예상 낭독 시간이 자동으로 계산됩니다.</p>
+            </div>
+
+            <div class="setup-notice" id="setupNotice" hidden>
+              <p class="setup-notice-text" id="setupNoticeText">일레븐랩스 API 키와 목소리를 설정에서 먼저 연결해 주세요.</p>
+              <button type="button" class="text-action" data-tab="settings">설정으로 이동</button>
+            </div>
+
+            <button type="submit" class="primary-btn" id="btnGenerate">일레븐랩스로 동화책 녹음하기</button>
+
+            <div class="secondary-save-row">
+              <button type="button" class="text-action" id="btnSaveTextOnly">목소리 없이 읽기용으로만 서재에 먼저 저장</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 실시간 녹음 진행 영역 -->
+        <section class="generation-box" id="generationBox" hidden aria-live="polite">
+          <div class="gen-head">
+            <h2 class="section-heading" id="genTitle">일레븐랩스로 녹음하고 있습니다</h2>
+            <span class="gen-percent" id="genPercent">0%</span>
+          </div>
+          <div class="progress-rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="genProgressRail">
+            <div class="progress-fill" id="genProgressFill"></div>
+          </div>
+          <p class="gen-status" id="genStatus">첫 페이지를 녹음하고 있습니다. 1쪽이 끝나면 바로 들을 수 있습니다.</p>
+
+          <div class="gen-actions">
+            <button type="button" class="primary-btn" id="btnListenNow" hidden>완성된 첫 페이지부터 바로 듣기</button>
+            <button type="button" class="quiet-btn" id="btnCancelGen">녹음 중단</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- 2. 내 서재 화면 -->
+      <section class="tab-panel" id="panel-library" aria-labelledby="libraryHeading">
+        <div class="section-intro library-intro">
+          <div>
+            <h1 id="libraryHeading" class="page-title">내 서재</h1>
+            <p class="page-subtitle" id="librarySummary">완성된 동화책은 이 기기에 저장되어 오프라인에서도 크레딧 없이 다시 듣습니다.</p>
+          </div>
+          <div class="library-tools">
+            <input type="search" id="librarySearch" class="text-input search-input" placeholder="제목이나 주제로 검색" aria-label="동화 검색" />
+          </div>
+        </div>
+
+        <div class="library-list" id="libraryList"></div>
+
+        <div class="empty-state" id="libraryEmpty" hidden>
+          <p class="empty-title">아직 만든 동화책이 없습니다.</p>
+          <p class="empty-desc">구독 중인 AI로 동화를 만들어 붙여넣으면 나만의 오디오 동화책이 서재에 쌓입니다.</p>
+          <button type="button" class="primary-btn compact-btn" data-tab="create">첫 동화책 만들기</button>
+        </div>
+
+        <div class="library-footer">
+          <p class="storage-info" id="storageInfo">저장 공간 확인 중</p>
+          <div class="backup-actions">
+            <button type="button" class="text-action" id="btnExportLibrary">서재 백업 저장</button>
+            <label class="text-action file-label">
+              백업 불러오기
+              <input type="file" id="importLibraryInput" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 설정 화면 (일레븐랩스 API 전용) -->
+      <section class="tab-panel" id="panel-settings" aria-labelledby="settingsHeading">
+        <div class="section-intro">
+          <h1 id="settingsHeading" class="page-title">일레븐랩스 및 잠금 설정</h1>
+          <p class="page-subtitle">API 키는 내 크롬·아이폰 브라우저 안에만 저장되며 외부 서버로 보내지지 않습니다.</p>
+        </div>
+
+        <div class="settings-section">
+          <h2 class="section-heading">일레븐랩스(ElevenLabs) 목소리 연결</h2>
+          <p class="field-help">구독 중인 일레븐랩스 월간 크레딧 안에서 목소리를 녹음합니다. 5~10분 동화 1편에 약 1,800~3,200자가 쓰입니다.</p>
+
+          <div class="field-group">
+            <label for="elevenKeyInput" class="field-label">ElevenLabs API 키</label>
+            <div class="secret-row">
+              <input type="password" id="elevenKeyInput" class="text-input" placeholder="sk_..." autocomplete="off" />
+              <button type="button" class="icon-text-btn" data-toggle-secret="elevenKeyInput">보기</button>
+            </div>
+          </div>
+
+          <div class="inline-action-row">
+            <button type="button" class="quiet-btn" id="btnFetchVoices">내 목소리 불러오기</button>
+            <span class="inline-status" id="elevenStatus"></span>
+          </div>
+
+          <div class="field-group">
+            <div class="field-header">
+              <label for="voiceSelect" class="field-label">기본 낭독 목소리</label>
+              <button type="button" class="text-action" id="btnPreviewVoice" disabled>목소리 미리듣기</button>
+            </div>
+            <select id="voiceSelect" class="select-input">
+              <option value="">먼저 '내 목소리 불러오기'를 눌러 주세요</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="customVoiceIdInput" class="field-label">Voice ID 직접 입력 (선택)</label>
+            <input type="text" id="customVoiceIdInput" class="text-input" placeholder="목록에 없는 목소리 ID를 바로 붙여넣을 때 사용" />
+          </div>
+
+          <div class="field-group">
+            <label for="elevenModelSelect" class="field-label">일레븐랩스 음성 모델</label>
+            <select id="elevenModelSelect" class="select-input">
+              <option value="eleven_multilingual_v2">Multilingual v2 (한국어 동화 구연 안정적 · 추천)</option>
+              <option value="eleven_v3">Eleven v3 (풍부한 감정 표현)</option>
+              <option value="eleven_flash_v2_5">Flash v2.5 (초고속 · 크레딧 50% 절약)</option>
+            </select>
+          </div>
+
+          <div class="slider-grid">
+            <div class="field-group">
+              <div class="field-header">
+                <label for="stabilityRange" class="field-label">목소리 안정성</label>
+                <span class="range-value" id="stabilityVal">0.55</span>
+              </div>
+              <input type="range" id="stabilityRange" min="0.2" max="0.95" step="0.05" value="0.55" />
+            </div>
+            <div class="field-group">
+              <div class="field-header">
+                <label for="similarityRange" class="field-label">원본 목소리 유사도</label>
+                <span class="range-value" id="similarityVal">0.78</span>
+              </div>
+              <input type="range" id="similarityRange" min="0.2" max="1" step="0.02" value="0.78" />
+            </div>
+          </div>
+
+          <button type="button" class="primary-btn" id="btnSaveSettings">일레븐랩스 설정 저장하기</button>
+        </div>
+
+        <div class="settings-section">
+          <h2 class="section-heading">개인 비밀번호 잠금</h2>
+          <p class="field-help">현재 기기에서 잠금을 해제한 상태입니다. 공용 PC이거나 다시 잠그고 싶을 때 아래 버튼을 누르세요.</p>
+          <div>
+            <button type="button" class="quiet-btn" id="btnLockNow">지금 서재 잠그기</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h2 class="section-heading">아이폰 홈 화면에 앱으로 추가하기</h2>
+          <ol class="guide-list">
+            <li>아이폰 사파리(Safari)에서 이 주소를 엽니다.</li>
+            <li>화면 아래쪽 가운데의 공유 버튼(네모 위 화살표)을 누릅니다.</li>
+            <li>메뉴에서 '홈 화면에 추가'를 선택하면 전체 화면 앱처럼 바로 열립니다.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <!-- 모바일 하단 탭 바 -->
+    <nav class="bottom-nav" aria-label="하단 메뉴">
+      <button type="button" class="bottom-tab is-active" data-tab="create">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span>만들기</span>
+      </button>
+      <button type="button" class="bottom-tab" data-tab="library">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H12v16H6.5A2.5 2.5 0 0 0 4 22V6.5Zm16 0A2.5 2.5 0 0 0 17.5 4H12v16h5.5a2.5 2.5 0 0 1 2.5 2V6.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        </svg>
+        <span>내 서재</span>
+      </button>
+      <button type="button" class="bottom-tab" data-tab="settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span>설정</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 동화책 풀스크린 리더 & 오디오북 플레이어 -->
+  <div class="reader-overlay" id="readerOverlay" hidden data-reader-theme="night" aria-modal="true" role="dialog" aria-labelledby="readerBookTitle">
+    <header class="reader-header">
+      <button type="button" class="reader-icon-btn" id="btnCloseReader" aria-label="서재로 돌아가기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>닫기</span>
+      </button>
+
+      <div class="reader-title-wrap">
+        <span class="reader-book-title" id="readerBookTitle">동화 제목</span>
+        <span class="reader-page-counter" id="readerPageCounter">1 / 10</span>
+      </div>
+
+      <div class="reader-top-actions">
+        <button type="button" class="reader-icon-btn" id="btnReaderTheme" aria-label="낮과 밤 화면 전환">낮/밤</button>
+        <button type="button" class="reader-icon-btn" id="btnSleepTimer" aria-label="수면 타이머 설정">타이머</button>
+      </div>
+    </header>
+
+    <div class="reader-stage" id="readerStage">
+      <div class="reader-art-frame" id="readerArtFrame">
+        <img id="readerArtImg" alt="" hidden />
+        <div class="reader-art-fallback" id="readerArtFallback"></div>
+        <label class="art-regen-btn">
+          삽화 사진 넣기
+          <input type="file" id="pageImageUploadInput" accept="image/*" hidden />
+        </label>
+      </div>
+
+      <article class="reader-page-body">
+        <h2 class="reader-chapter-title" id="readerChapterTitle">장면 제목</h2>
+        <div class="reader-text" id="readerText"></div>
+      </article>
+
+      <div class="page-tools-row">
+        <button type="button" class="text-action" id="btnFontSize">글자 크기: 보통</button>
+        <button type="button" class="text-action" id="btnRegenPageAudio">이 페이지 목소리 다시 녹음</button>
+        <button type="button" class="text-action" id="btnDownloadMp3">전체 MP3 저장</button>
+      </div>
+    </div>
+
+    <footer class="reader-player">
+      <div class="seek-row">
+        <span class="time-label" id="audioCurrentTime">0:00</span>
+        <input type="range" id="audioSeekBar" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="재생 위치" />
+        <span class="time-label" id="audioDuration">0:00</span>
+      </div>
+
+      <div class="player-controls">
+        <button type="button" class="ctrl-btn" id="btnPrevPage" aria-label="이전 페이지">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 5v14M18 6l-9 6 9 6V6Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="btnSeekBack" aria-label="10초 뒤로">
+          <span class="ctrl-text">-10초</span>
+        </button>
+
+        <button type="button" class="play-btn" id="btnPlayPause" aria-label="재생 또는 일시정지">
+          <svg id="iconPlay" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>
+          </svg>
+          <svg id="iconPause" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+            <rect x="6.5" y="5.5" width="4" height="13" rx="1"/>
+            <rect x="13.5" y="5.5" width="4" height="13" rx="1"/>
+          </svg>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="btnSeekFwd" aria-label="10초 앞으로">
+          <span class="ctrl-text">+10초</span>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="btnNextPage" aria-label="다음 페이지">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 5v14M6 6l9 6-9 6V6Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="player-extras">
+        <button type="button" class="extra-btn" id="btnPlaybackRate">속도 1.0x</button>
+        <button type="button" class="extra-btn is-on" id="btnAutoTurn">자동 넘김 켜짐</button>
+        <select id="ambientSelect" class="extra-select" aria-label="잔잔한 배경음">
+          <option value="off">배경음 없음</option>
+          <option value="rain">잔잔한 빗소리</option>
+          <option value="wind">밤바람 소리</option>
+          <option value="warm">포근한 백색소음</option>
+        </select>
+      </div>
+
+      <p class="player-hint" id="playerHint" hidden></p>
+    </footer>
+  </div>
+
+  <!-- 수면 타이머 시트 -->
+  <div class="sheet-backdrop" id="timerSheet" hidden>
+    <div class="sheet-box" role="dialog" aria-labelledby="timerSheetTitle">
+      <h2 id="timerSheetTitle" class="section-heading">수면 타이머</h2>
+      <p class="field-help" id="timerSheetStatus">설정한 시간이 지나면 목소리가 서서히 잦아들며 멈춥니다.</p>
+      <div class="sheet-options">
+        <button type="button" class="sheet-opt" data-timer="0">타이머 끄기</button>
+        <button type="button" class="sheet-opt" data-timer="5">5분 뒤 멈추기</button>
+        <button type="button" class="sheet-opt" data-timer="10">10분 뒤 멈추기</button>
+        <button type="button" class="sheet-opt" data-timer="15">15분 뒤 멈추기</button>
+        <button type="button" class="sheet-opt" data-timer="end">이 동화 끝나면 멈추기</button>
+      </div>
+      <button type="button" class="quiet-btn full-width" id="btnCloseTimerSheet">닫기</button>
+    </div>
+  </div>
+
+  <!-- 알림 토스트 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- iOS Safari 연속 재생을 위한 단일 영구 오디오 요소 -->
+  <audio id="storyAudio" playsinline preload="auto"></audio>
+  <audio id="previewAudio" playsinline></audio>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

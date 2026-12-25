@@ -1,0 +1,26 @@
+{
+  "name": "달빛동화 · 나만의 오디오 동화책",
+  "short_name": "달빛동화",
+  "description": "주제를 입력하면 5~10분 분량의 동화책과 일레븐랩스 목소리를 만들어 주는 나만의 아이폰 동화책 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F141F",
+  "theme_color": "#0F141F",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
